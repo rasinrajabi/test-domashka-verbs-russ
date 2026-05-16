@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Тропа глаголов: проверь знания | 4 класс</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Comic Neue', 'Comic Sans MS', cursive, sans-serif;
+            background: #1a472a;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .toolbar {
+            background: #2b5a2f;
+            color: #ffefbf;
+            padding: 8px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 20;
+            border-bottom: 3px solid #ffcd7e;
+        }
+
+        .title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .title h1 {
+            font-size: 1.4rem;
+            text-shadow: 2px 2px 0 #1a3a1a;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            background: #3e723a;
+            padding: 5px 12px;
+            border-radius: 60px;
+        }
+
+        .controls button {
+            background: #f7d44a;
+            border: none;
+            font-size: 1.4rem;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.05s linear;
+            box-shadow: 0 3px 0 #b07c2e;
+        }
+
+        .controls button:active {
+            transform: translateY(2px);
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            background: #3a6638cc;
+            padding: 5px 18px;
+            border-radius: 48px;
+            backdrop-filter: blur(4px);
+        }
+
+        .score, .timer {
+            background: #fdf8e0;
+            color: #2c5a2a;
+            padding: 5px 16px;
+            border-radius: 36px;
+            font-weight: bold;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .map-viewport {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            cursor: grab;
+            background: #6f9e6b;
+            background-image: radial-gradient(circle at 20% 40%, #8bb87b 2%, transparent 2.5%);
+            background-size: 48px 48px;
+        }
+
+        .map-viewport:active {
+            cursor: grabbing;
+        }
+
+        .map-container {
+            width: 2200px;
+            height: 2200px;
+            position: relative;
+            transform-origin: 0 0;
+            background: #dbf0c4;
+            will-change: transform;
+        }
+
+        .road-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .road-path {
+            stroke: #c2893c;
+            stroke-width: 48;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            filter: drop-shadow(0 3px 5px rgba(0,0,0,0.2));
+        }
+
+        .road-border {
+            stroke: #f7d98c;
+            stroke-width: 58;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .verb-card {
+            position: absolute;
+            width: 150px;
+            background: #fffef5;
+            border-radius: 32px;
+            padding: 10px 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.15s ease;
+            box-shadow: 0 12px 18px -6px rgba(0,0,0,0.4), 0 0 0 3px #fcdb8b, 0 0 0 6px #b47c2e;
+            background: linear-gradient(145deg, #fff6e5, #ffefd0);
+            z-index: 50;
+        }
+
+        .verb-card.completed {
+            box-shadow: 0 12px 18px -6px rgba(0,0,0,0.4), 0 0 0 3px #6fcf97, 0 0 0 6px #2e7d32;
+            background: linear-gradient(145deg, #e9ffdb, #d4f5c5);
+        }
+
+        .verb-card:hover {
+            transform: scale(1.03);
+            z-index: 100;
+        }
+
+        .verb-icon {
+            font-size: 2.8rem;
+            margin-bottom: 4px;
+            color: #b55a2a;
+            display: block;
+        }
+
+        .verb-name {
+            font-size: 1.1rem;
+            font-weight: bold;
+            background: #f5e2b0;
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 40px;
+            color: #3a2a1f;
+        }
+
+        .status-badge {
+            display: inline-block;
+            margin-top: 5px;
+            font-size: 1.2rem;
+        }
+
+        .completed .status-badge i {
+            color: #2e7d32;
+        }
+
+        .map-deco {
+            position: absolute;
+            font-size: 2rem;
+            pointer-events: none;
+            z-index: 2;
+            opacity: 0.65;
+            filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.2));
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .quiz-box, .congrats-box {
+            background: #fef5e3;
+            max-width: 550px;
+            width: 90%;
+            padding: 28px;
+            border-radius: 64px;
+            border: 6px solid #ffb347;
+            text-align: center;
+            animation: pop 0.2s ease;
+        }
+
+        @keyframes pop {
+            from { transform: scale(0.9); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .quiz-icon {
+            font-size: 3.2rem;
+            color: #c96f2a;
+            margin-bottom: 12px;
+        }
+
+        .quiz-question {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .quiz-option {
+            background: #f0e3ca;
+            padding: 10px;
+            border-radius: 60px;
+            cursor: pointer;
+            font-weight: bold;
+            border: 2px solid #e7bc7e;
+        }
+
+        .quiz-option:hover {
+            background: #ffdead;
+        }
+
+        .quiz-feedback {
+            font-size: 0.95rem;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .quiz-next {
+            background: #f0a55a;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: bold;
+            color: white;
+            margin-top: 12px;
+            cursor: pointer;
+        }
+
+        .instruction {
+            position: fixed;
+            bottom: 15px;
+            left: 15px;
+            background: #2d4427e0;
+            backdrop-filter: blur(4px);
+            padding: 6px 14px;
+            border-radius: 28px;
+            font-size: 0.8rem;
+            color: #fff3cf;
+            pointer-events: none;
+            z-index: 99;
+        }
+    </style>
+</head>
+<body>
+
+<div class="toolbar">
+    <div class="title">
+        <i class="fas fa-hourglass-half"></i>
+        <h1>⏳ ТРОПА ГЛАГОЛОВ | 4 класс</h1>
+    </div>
+    <div class="controls">
+        <button id="zoom-in"><i class="fas fa-search-plus"></i></button>
+        <button id="zoom-out"><i class="fas fa-search-minus"></i></button>
+        <button id="reset-view"><i class="fas fa-home"></i></button>
+    </div>
+    <div class="stats">
+        <div class="score" id="scoreDisplay">🏆 Выучено: 0 / 18</div>
+        <div class="timer"><i class="fas fa-stopwatch"></i> <span id="timerDisplay">00:00</span></div>
+    </div>
+</div>
+
+<div class="map-viewport" id="map-viewport">
+    <div class="map-container" id="map-container">
+        <!-- дороги и карточки добавит скрипт -->
+    </div>
+</div>
+<div class="instruction"><i class="fas fa-hand-peace"></i> Перетаскивайте карту | Колёсико — масштаб | Нажмите на глагол → ответьте на вопрос → загорится зелёный</div>
+
+<!-- Модальное окно для викторины -->
+<div id="quizModal" class="modal">
+    <div class="quiz-box" id="quizBox">
+        <i class="fas fa-question-circle quiz-icon"></i>
+        <div class="quiz-question" id="quizQuestion">Загрузка...</div>
+        <div class="quiz-options" id="quizOptions"></div>
+        <div class="quiz-feedback" id="quizFeedback"></div>
+        <button class="quiz-next" id="quizCloseBtn">Закрыть</button>
+    </div>
+</div>
+
+<!-- Финальное поздравление -->
+<div id="congratsModal" class="modal">
+    <div class="congrats-box">
+        <i class="fas fa-camera" style="font-size: 4rem; color: #f5b042;"></i>
+        <h2 style="color: #2e6b2f;">🎉 Поздравляем!</h2>
+        <p style="font-size: 1.2rem; margin: 10px 0;">Вы прошли все задания за <strong id="finalTimeSpan">00:00</strong></p>
+        <p style="font-size: 1.1rem; font-weight: bold;">✨ Не забудьте сделать скриншот ✨</p>
+        <button class="quiz-next" id="closeCongratsBtn" style="margin-top: 20px;">Вернуться на карту</button>
+    </div>
+</div>
+
+<script>
+    // ------------------- НОВЫЕ ЗАДАНИЯ (другие вопросы) -------------------
+    const verbsList = [
+        { name: "БЕЖАТЬ", icon: "fas fa-running", question: "Укажите верную форму 3-го лица единственного числа глагола 'бежать'?", options: ["Бежит", "Бегут", "Бежишь"], correct: 0, explanation: "Правильная форма: он бежит. Это разноспрягаемый глагол." },
+        { name: "РИСОВАТЬ", icon: "fas fa-paintbrush", question: "Глагол 'нарисовать' — это какого вида?", options: ["Несовершенного", "Совершенного", "Оба вида"], correct: 1, explanation: "Отвечает на вопрос 'что сделать?' — совершенный вид." },
+        { name: "ПЕТЬ", icon: "fas fa-music", question: "В какой форме стоит глагол 'спой'?", options: ["Начальная", "Прошедшее время", "Повелительное наклонение"], correct: 2, explanation: "Это форма приказа или просьбы (повелительное наклонение)." },
+        { name: "ЧИТАТЬ", icon: "fas fa-book", question: "Выберите глагол в будущем времени:", options: ["Читал", "Прочитает", "Читающий"], correct: 1, explanation: "Прочитает — будущее время, 3-е лицо." },
+        { name: "ГОВОРИТЬ", icon: "fas fa-comment-dots", question: "Какой род у глагола 'сказала'?", options: ["Мужской", "Женский", "Средний"], correct: 1, explanation: "Окончание -а указывает на женский род." },
+        { name: "ТАНЦЕВАТЬ", icon: "fas fa-drumstick-bite", question: "Какое окончание у глагола 'танцуешь'?", options: ["-ешь (I спр.)", "-ишь (II спр.)", "-ёшь"], correct: 0, explanation: "Танцевать — I спряжение, поэтому 'танцуешь'." },
+        { name: "СМОТРЕТЬ", icon: "fas fa-tv", question: "Глагол 'посмотри' — это форма:", options: ["Изъявительного наклонения", "Повелительного наклонения", "Условного"], correct: 1, explanation: "Выражает просьбу или приказ." },
+        { name: "ПЛАВАТЬ", icon: "fas fa-swimmer", question: "Какой суффикс в начальной форме 'плавать' указывает на I спряжение?", options: ["-а-", "-и-", "-е-"], correct: 0, explanation: "Инфинитив на -ать (кроме исключений) → I спряжение." },
+        { name: "ЛЕТАТЬ", icon: "fas fa-dove", question: "Определите число глагола 'полетят':", options: ["Единственное", "Множественное", "Нет числа"], correct: 1, explanation: "Окончание -ят указывает на множественное число." },
+        { name: "УЧИТЬ", icon: "fas fa-chalkboard-user", question: "Глагол 'выучил' стоит в форме:", options: ["Настоящего времени", "Прошедшего времени", "Будущего времени"], correct: 1, explanation: "Суффикс -л- и значение прошедшего." },
+        { name: "РЕШАТЬ", icon: "fas fa-puzzle-piece", question: "Выберите возвратный глагол:", options: ["Решать", "Решаться", "Решал"], correct: 1, explanation: "Возвратные глаголы имеют постфикс -ся." },
+        { name: "ПОМОГАТЬ", icon: "fas fa-hand-holding-heart", question: "В каком лице стоит глагол 'поможем'?", options: ["1 лицо", "2 лицо", "3 лицо"], correct: 0, explanation: "Окончание -ем, местоимение 'мы' → 1 лицо мн.ч." },
+        { name: "ИГРАТЬ", icon: "fas fa-gamepad", question: "Укажите глагол в неопределённой форме:", options: ["Играет", "Играть", "Играл"], correct: 1, explanation: "Инфинитив отвечает на вопрос 'что делать?'." },
+        { name: "ПИСАТЬ", icon: "fas fa-pen-fancy", question: "Как изменится глагол 'писать' во 2-м лице ед.ч.?", options: ["Пишешь", "Пишет", "Пишут"], correct: 0, explanation: "Ты пишешь — окончание -ешь (I спр.)." },
+        { name: "ДУМАТЬ", icon: "fas fa-brain", question: "Глагол 'подумал бы' — это какое наклонение?", options: ["Изъявительное", "Повелительное", "Условное"], correct: 2, explanation: "Частица 'бы' указывает на условное наклонение." },
+        { name: "ГУЛЯТЬ", icon: "fas fa-walking", question: "Выберите правильную форму 3-го лица мн.ч.:", options: ["Гуляет", "Гуляют", "Гуляешь"], correct: 1, explanation: "Они гуляют — окончание -ют." },
+        { name: "КРИЧАТЬ", icon: "fas fa-volume-up", question: "Какое спряжение у глагола 'кричать'?", options: ["I спряжение", "II спряжение", "Разноспрягаемый"], correct: 1, explanation: "Кричать — глагол на -ать (исключение, относится ко II спряжению)." },
+        { name: "СПАТЬ", icon: "fas fa-bed", question: "В каком времени употреблён глагол 'проспит'?", options: ["Настоящем", "Будущем", "Прошедшем"], correct: 1, explanation: "Совершенный вид 'проспит' обозначает будущее действие." }
+    ];
+
+    // ----- ДОРОГИ С ВЕТКАМИ (компактно) -----
+    const routes = [
+        [ {x: 180, y: 300}, {x: 400, y: 380}, {x: 620, y: 350}, {x: 840, y: 420}, {x: 1050, y: 380}, {x: 1280, y: 460}, {x: 1480, y: 400}, {x: 1680, y: 480}, {x: 1880, y: 440} ],
+        [ {x: 620, y: 350}, {x: 540, y: 560}, {x: 680, y: 680}, {x: 520, y: 820}, {x: 700, y: 950}, {x: 580, y: 1100} ],
+        [ {x: 1280, y: 460}, {x: 1420, y: 620}, {x: 1340, y: 790}, {x: 1560, y: 920}, {x: 1480, y: 1080}, {x: 1650, y: 1220} ]
+    ];
+
+    // Распределяем позиции для 18 глаголов
+    const assignPoints = [];
+    for(let i=1; i<routes[0].length && assignPoints.length < 8; i++) assignPoints.push(routes[0][i]);
+    for(let i=1; i<routes[1].length && assignPoints.length < 13; i++) assignPoints.push(routes[1][i]);
+    for(let i=1; i<routes[2].length && assignPoints.length < 18; i++) assignPoints.push(routes[2][i]);
+    while(assignPoints.length < verbsList.length) assignPoints.push({x: 1000 + Math.random()*300, y: 1300 + Math.random()*200});
+
+    // Состояние выполненных заданий
+    let completedFlags = new Array(verbsList.length).fill(false);
+    let score = 0;
+    const scoreSpan = document.getElementById("scoreDisplay");
+    const congratsModal = document.getElementById("congratsModal");
+    const closeCongratsBtn = document.getElementById("closeCongratsBtn");
+    const finalTimeSpan = document.getElementById("finalTimeSpan");
+
+    // ---------- ТАЙМЕР ----------
+    let startTime = Date.now();
+    let timerInterval = null;
+    const timerDisplaySpan = document.getElementById("timerDisplay");
+
+    function formatTime(ms) {
+        let totalSeconds = Math.floor(ms / 1000);
+        let minutes = Math.floor(totalSeconds / 60);
+        let seconds = totalSeconds % 60;
+        return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+        const elapsed = Date.now() - startTime;
+        timerDisplaySpan.innerText = formatTime(elapsed);
+    }
+
+    function startTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            updateTimerUI();
+        }, 1000);
+    }
+    startTimer();
+
+    function getElapsedTime() {
+        return Date.now() - startTime;
+    }
+
+    // Обновление счета и проверка завершения
+    function updateScoreUI() {
+        scoreSpan.innerText = `🏆 Выучено: ${score} / ${verbsList.length}`;
+        if (score === verbsList.length) {
+            if (timerInterval) clearInterval(timerInterval);
+            const finalMs = getElapsedTime();
+            const finalStr = formatTime(finalMs);
+            finalTimeSpan.innerText = finalStr;
+            congratsModal.style.display = "flex";
+        }
+    }
+
+    closeCongratsBtn.addEventListener("click", () => {
+        congratsModal.style.display = "none";
+    });
+
+    // Рисуем SVG дороги
+    const container = document.getElementById("map-container");
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.classList.add("road-svg");
+    svg.setAttribute("width", "2200");
+    svg.setAttribute("height", "2200");
+
+    function addRouteToSvg(points) {
+        let d = `M ${points[0].x} ${points[0].y}`;
+        for (let i=1; i<points.length; i++) d += ` L ${points[i].x} ${points[i].y}`;
+        const border = document.createElementNS(svgNS, "path");
+        border.setAttribute("d", d);
+        border.classList.add("road-border");
+        const road = document.createElementNS(svgNS, "path");
+        road.setAttribute("d", d);
+        road.classList.add("road-path");
+        svg.appendChild(border);
+        svg.appendChild(road);
+    }
+    routes.forEach(route => addRouteToSvg(route));
+    container.appendChild(svg);
+
+    // Декорации
+    function addDecorationsAlongPoints(points) {
+        const decorIcons = ["fa-tree", "fa-apple-alt", "fa-seedling", "fa-feather-alt", "fa-mushroom", "fa-flower", "fa-dragonfly"];
+        for (let i=0; i<points.length; i++) {
+            const p = points[i];
+            const icon = decorIcons[i % decorIcons.length];
+            const deco = document.createElement('div');
+            deco.className = 'map-deco';
+            deco.style.left = (p.x - 20) + "px";
+            deco.style.top = (p.y - 30) + "px";
+            deco.style.fontSize = "1.8rem";
+            deco.innerHTML = `<i class="fas ${icon}"></i>`;
+            container.appendChild(deco);
+            const deco2 = document.createElement('div');
+            deco2.className = 'map-deco';
+            deco2.style.left = (p.x + 15) + "px";
+            deco2.style.top = (p.y + 15) + "px";
+            deco2.style.fontSize = "1.6rem";
+            deco2.innerHTML = `<i class="fas ${decorIcons[(i+2)%decorIcons.length]}"></i>`;
+            container.appendChild(deco2);
+        }
+    }
+    routes.forEach(route => addDecorationsAlongPoints(route));
+    // доп кустики
+    for(let i=0;i<30;i++) {
+        const routeIdx = i % routes.length;
+        const routePoints = routes[routeIdx];
+        const refPoint = routePoints[Math.floor(Math.random() * routePoints.length)];
+        const deco = document.createElement('div');
+        deco.className = 'map-deco';
+        deco.style.left = (refPoint.x + (Math.random() - 0.5) * 90) + "px";
+        deco.style.top = (refPoint.y + (Math.random() - 0.5) * 70) + "px";
+        deco.style.fontSize = "1.5rem";
+        deco.style.opacity = "0.5";
+        deco.innerHTML = `<i class="fas fa-leaf"></i>`;
+        container.appendChild(deco);
+    }
+
+    // Создаём карточки глаголов
+    const cards = [];
+    verbsList.forEach((verb, idx) => {
+        const pos = assignPoints[idx];
+        const card = document.createElement('div');
+        card.className = 'verb-card';
+        if (completedFlags[idx]) card.classList.add('completed');
+        card.style.left = (pos.x - 75) + "px";
+        card.style.top = (pos.y - 55) + "px";
+        card.innerHTML = `
+            <i class="${verb.icon} verb-icon"></i>
+            <div class="verb-name">${verb.name}</div>
+            <div class="status-badge">${completedFlags[idx] ? '<i class="fas fa-check-circle"></i>' : '<i class="far fa-circle"></i>'}</div>
+        `;
+        card.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (completedFlags[idx]) {
+                alert(`✅ Глагол "${verb.name}" уже изучен. Отличная работа!`);
+                return;
+            }
+            openQuiz(verb, idx, card);
+        });
+        container.appendChild(card);
+        cards.push(card);
+    });
+
+    // ---------- ВИКТОРИНА ----------
+    const quizModal = document.getElementById("quizModal");
+    const quizQuestionDiv = document.getElementById("quizQuestion");
+    const quizOptionsDiv = document.getElementById("quizOptions");
+    const quizFeedbackSpan = document.getElementById("quizFeedback");
+    const quizCloseBtnModal = document.getElementById("quizCloseBtn");
+    let currentVerbIdx = null;
+    let currentCard = null;
+    let currentVerbData = null;
+
+    function openQuiz(verb, idx, card) {
+        currentVerbIdx = idx;
+        currentCard = card;
+        currentVerbData = verb;
+        quizQuestionDiv.innerText = verb.question;
+        quizOptionsDiv.innerHTML = "";
+        quizFeedbackSpan.innerHTML = "";
+        verb.options.forEach((opt, optIdx) => {
+            const btn = document.createElement("div");
+            btn.className = "quiz-option";
+            btn.innerText = opt;
+            btn.addEventListener("click", () => checkAnswer(optIdx, verb.correct, verb.explanation));
+            quizOptionsDiv.appendChild(btn);
+        });
+        quizModal.style.display = "flex";
+    }
+
+    function checkAnswer(selected, correctIdx, explanation) {
+        if (selected === correctIdx) {
+            if (!completedFlags[currentVerbIdx]) {
+                completedFlags[currentVerbIdx] = true;
+                score++;
+                updateScoreUI();
+                currentCard.classList.add("completed");
+                const badgeDiv = currentCard.querySelector(".status-badge");
+                if (badgeDiv) badgeDiv.innerHTML = '<i class="fas fa-check-circle"></i>';
+                else currentCard.innerHTML += '<div class="status-badge"><i class="fas fa-check-circle"></i></div>';
+                quizFeedbackSpan.innerHTML = `✅ Верно! ${explanation} <i class="fas fa-smile-wink"></i>`;
+            } else {
+                quizFeedbackSpan.innerHTML = `✅ Уже засчитано! ${explanation}`;
+            }
+            setTimeout(() => {
+                quizModal.style.display = "none";
+                resetQuiz();
+            }, 1200);
+        } else {
+            const correctAnswer = currentVerbData.options[currentVerbData.correct];
+            quizFeedbackSpan.innerHTML = `❌ Неправильно. Правильный ответ: ${correctAnswer}. ${currentVerbData.explanation} <i class="fas fa-redo-alt"></i> Попробуйте снова!`;
+        }
+    }
+
+    function resetQuiz() {
+        quizFeedbackSpan.innerHTML = "";
+        quizQuestionDiv.innerText = "";
+        quizOptionsDiv.innerHTML = "";
+        currentVerbIdx = null;
+        currentCard = null;
+    }
+
+    quizCloseBtnModal.addEventListener("click", () => {
+        quizModal.style.display = "none";
+        resetQuiz();
+    });
+    window.addEventListener("click", (e) => {
+        if (e.target === quizModal) {
+            quizModal.style.display = "none";
+            resetQuiz();
+        }
+    });
+
+    // ---------- ПАН и ЗУМ (перетаскивание) ----------
+    const viewport = document.getElementById('map-viewport');
+    let isDragging = false;
+    let startPan = { x: 0, y: 0 };
+    let translate = { x: -350, y: -150 };
+    let scale = 0.9;
+    const minScale = 0.5, maxScale = 2.2;
+    const containerElem = document.getElementById('map-container');
+
+    function applyTransform() {
+        containerElem.style.transform = `translate(${translate.x}px, ${translate.y}px) scale(${scale})`;
+    }
+    function clampTranslate() {
+        const viewRect = viewport.getBoundingClientRect();
+        const contWidth = 2200 * scale;
+        const contHeight = 2200 * scale;
+        const maxX = Math.max(0, contWidth - viewRect.width) + 80;
+        const minX = -Math.max(0, contWidth - viewRect.width) - 80;
+        const maxY = Math.max(0, contHeight - viewRect.height) + 80;
+        const minY = -Math.max(0, contHeight - viewRect.height) - 80;
+        translate.x = Math.min(maxX, Math.max(minX, translate.x));
+        translate.y = Math.min(maxY, Math.max(minY, translate.y));
+    }
+    function onMouseDown(e) {
+        if (e.target.closest('.verb-card')) return;
+        isDragging = true;
+        startPan.x = e.clientX - translate.x;
+        startPan.y = e.clientY - translate.y;
+        viewport.style.cursor = 'grabbing';
+        e.preventDefault();
+    }
+    function onMouseMove(e) {
+        if (!isDragging) return;
+        translate.x = e.clientX - startPan.x;
+        translate.y = e.clientY - startPan.y;
+        clampTranslate();
+        applyTransform();
+    }
+    function onMouseUp() {
+        isDragging = false;
+        viewport.style.cursor = 'grab';
+    }
+    function onWheel(e) {
+        e.preventDefault();
+        const delta = e.deltaY > 0 ? -0.1 : 0.1;
+        let newScale = scale + delta;
+        newScale = Math.min(maxScale, Math.max(minScale, newScale));
+        if (newScale === scale) return;
+        const rect = viewport.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+        const beforeX = (mouseX - translate.x) / scale;
+        const beforeY = (mouseY - translate.y) / scale;
+        scale = newScale;
+        translate.x = mouseX - beforeX * scale;
+        translate.y = mouseY - beforeY * scale;
+        clampTranslate();
+        applyTransform();
+    }
+    viewport.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    viewport.addEventListener('wheel', onWheel, { passive: false });
+    viewport.style.cursor = 'grab';
+    document.getElementById('zoom-in').addEventListener('click', () => {
+        scale = Math.min(maxScale, scale + 0.15);
+        clampTranslate();
+        applyTransform();
+    });
+    document.getElementById('zoom-out').addEventListener('click', () => {
+        scale = Math.max(minScale, scale - 0.15);
+        clampTranslate();
+        applyTransform();
+    });
+    document.getElementById('reset-view').addEventListener('click', () => {
+        scale = 0.9;
+        translate = { x: -350, y: -150 };
+        clampTranslate();
+        applyTransform();
+    });
+    applyTransform();
+    updateScoreUI();
+</script>
+</body>
+</html>
